@@ -1,36 +1,30 @@
 #include "Graph.h"
 #include "Parser.h"
 #include "Algorithms.h"
+#include "Benchmark.h"
 #include <iostream>
-
 using namespace std;
+#define ll long long
 
 int main() {
 
-    Graph g = parseOSM("data/city.osm");
+    Graph g = parseOSM("../data/city.osm");
 
-    long long src = nearestNode(g, 18.9182, 72.8318);
-    long long dst = nearestNode(g, 18.9190, 72.8330);
+    cout << "Nodes loaded : " << g.nodes.size() << '\n';
+    cout << "Road nodes   : " << g.adj.size() << '\n';
 
-    cout << "Source : " << src << endl;
-    cout << "Destination : " << dst << endl;
+    if (g.nodes.empty()) return 0;
 
-    auto d = dijkstra(g, src, dst);
+    // testing on random nodes
+    auto it1 = g.adj.begin();
+    ll src = it1->first;
+    it1++;
+    ll dst = it1->first;
 
-    cout << "\nDijkstra\n";
-    cout << "Distance : " << d.first << endl;
-    cout << "Nodes in path : " << d.second.size() << endl;
+    auto d = Benchmark::runDijkstra(g, src, dst);
+    auto a = Benchmark::runAStar(g, src, dst);
 
-    auto a = astar(g, src, dst);
-
-    cout << "\nA*\n";
-    cout << "Distance : " << a.first << endl;
-    cout << "Nodes in path : " << a.second.size() << endl;
-
-    auto b = bfs(g, src, dst);
-
-    cout << "\nBFS\n";
-    cout << "Nodes in path : " << b.size() << endl;
+    Benchmark::printComparison(d, a);
 
     return 0;
 }

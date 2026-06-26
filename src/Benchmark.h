@@ -4,47 +4,47 @@
 #include <vector>
 #include <iostream>
 #include <iomanip>
+using namespace std;
 
-struct BenchResult {
+#define ll long long
+
+class BenchResult {
+public:
     double distKm;
-    long long nodesVisited;
-    long long timeUs;
-    std::vector<long long> path;
-};
-
-inline BenchResult benchDijkstra(Graph& g, long long src, long long dst) {
-    long long visited = 0;
-    auto start = std::chrono::high_resolution_clock::now();
-    auto [dist, path] = dijkstra(g, src, dst, &visited);
-    auto end = std::chrono::high_resolution_clock::now();
-    long long us = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-    return {dist, visited, us, path};
-}
-
-inline BenchResult benchAStar(Graph& g, long long src, long long dst) {
-    long long visited = 0;
-    auto start = std::chrono::high_resolution_clock::now();
-    auto [dist, path] = astar(g, src, dst, &visited);
-    auto end = std::chrono::high_resolution_clock::now();
-    long long us = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-    return {dist, visited, us, path};
-}
-
-inline void printComparison(BenchResult& d, BenchResult& a) {
-    std::cout << std::fixed << std::setprecision(2);
-    std::cout << "\nDijkstra: "
-              << d.distKm << "km | "
-              << d.nodesVisited << " nodes | "
-              << d.timeUs << "us\n";
-    std::cout << "A*:       "
-              << a.distKm << "km | "
-              << a.nodesVisited << " nodes | "
-              << a.timeUs << "us\n";
-    if (a.nodesVisited > 0) {
-        std::cout << "A* speedup: "
-                  << (double)d.nodesVisited / a.nodesVisited
-                  << "x fewer nodes visited\n";
-    } else {
-        std::cout << "A* speedup: N/A\n";
+    ll nodesVisited;
+    ll timeUs;
+    vector<ll> path;
+    BenchResult() {}
+    BenchResult(double distKm, ll nodesVisited, ll timeUs, vector<ll> path){
+        this->distKm = distKm;
+        this->nodesVisited = nodesVisited;
+        this->timeUs = timeUs;
+        this->path = move(path);
     }
-}
+};
+class Benchmark {
+public:
+    static BenchResult runDijkstra(Graph &g, ll src, ll dst) {
+        ll visited = 0;
+        auto start = chrono::high_resolution_clock::now();
+        auto [dist, path] = dijkstra(g, src, dst, &visited);
+        auto end = chrono::high_resolution_clock::now();
+        ll us = chrono::duration_cast<chrono::microseconds>(end - start).count();
+        return BenchResult(dist, visited, us, move(path));
+    }
+    static BenchResult runAStar(Graph &g, ll src, ll dst) {
+        ll visited = 0;
+        auto start = chrono::high_resolution_clock::now();
+        auto [dist, path] = astar(g, src, dst, &visited);
+        auto end = chrono::high_resolution_clock::now();
+        ll us = chrono::duration_cast<chrono::microseconds>(end - start).count();
+        return BenchResult(dist, visited, us, move(path));
+    }
+    static void printComparison(BenchResult &d, BenchResult &a) {
+        cout << fixed << setprecision(2);
+        cout << "\nDijkstra: " << d.distKm << "km | " << d.nodesVisited << " nodes | " << d.timeUs << "us\n";
+        cout << "A*:       " << a.distKm << "km | " << a.nodesVisited << " nodes | " << a.timeUs << "us\n";
+        if (a.nodesVisited) cout << "A* speedup: " << (double)d.nodesVisited / a.nodesVisited << "x fewer nodes visited\n";
+        else cout << "A* speedup: N/A\n";
+    }
+};
