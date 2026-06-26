@@ -1,59 +1,127 @@
 # Road Network Pathfinder
 
-I wanted to understand how navigation apps actually work — not use a library, but build the pathfinding from scratch on real map data.
+A C++ application that finds the shortest path between two locations on a real road network using OpenStreetMap (OSM) data. The project builds a weighted graph from OSM data, compares Dijkstra's Algorithm and A* Search, benchmarks their performance, and visualizes the computed route on an interactive map.
 
-## Dataset
-Mumbai road network parsed directly from OpenStreetMap XML — 92,745 nodes, 23,271 edges. Every edge weight is a real GPS distance in km computed using the Haversine formula.
+## Demo
 
-## How it works
-You give it two GPS coordinates. It snaps them to the nearest road intersections, runs the algorithm, exports the path, and you open `map.html` to see it on a real map.
+### Route Visualization
 
-## Algorithms Benchmark
-Comparing algorithms over 5 sample queries in South Mumbai:
+![Road Network Demo](images/demo.png)
 
-| Query | Source ➔ Destination | Alg | Distance | Nodes Visited | Time | Use Case |
-|---|---|---|---|---|---|---|
-| **Q1** | Gateway ➔ CSMT | Dijkstra <br> A* <br> BFS | 2.28 km <br> 2.28 km <br> 3.20 km | 4,045 <br> 649 <br> 4,697 | 40.95ms <br> 25.37ms <br> 2.24ms | Shortest km <br> Shortest km (fast) <br> Fewest segments |
-| **Q2** | Gateway ➔ Colaba Woods | Dijkstra <br> A* <br> BFS | 2.31 km <br> 2.31 km <br> 2.75 km | 4,130 <br> 694 <br> 3,015 | 35.10ms <br> 25.57ms <br> 1.45ms | Shortest km <br> Shortest km (fast) <br> Fewest segments |
-| **Q3** | Marine Drive ➔ Gateway | Dijkstra <br> A* <br> BFS | 3.21 km <br> 3.21 km <br> 4.00 km | 12,077 <br> 1,285 <br> 13,348 | 32.59ms <br> 30.11ms <br> 6.36ms | Shortest km <br> Shortest km (fast) <br> Fewest segments |
-| **Q4** | Churchgate ➔ CSMT | Dijkstra <br> A* <br> BFS | 1.33 km <br> 1.33 km <br> 1.51 km | 2,671 <br> 258 <br> 2,533 | 28.54ms <br> 27.71ms <br> 2.08ms | Shortest km <br> Shortest km (fast) <br> Fewest segments |
-| **Q5** | Colaba Point ➔ CSMT | Dijkstra <br> A* <br> BFS | 4.55 km <br> 4.55 km <br> 4.97 km | 5,061 <br> 1,579 <br> 4,718 | 34.44ms <br> 27.73ms <br> 3.11ms | Shortest km <br> Shortest km (fast) <br> Fewest segments |
+---
 
-On average, **A* visited 69% to 90% fewer nodes than Dijkstra**!
-The heuristic is the Haversine distance to the destination — which is admissible because road distance is always ≥ straight-line distance, ensuring A* is still guaranteed to find the optimal path.
+## Features
 
-## Architecture
+- Parses OpenStreetMap (.osm) road network data
+- Builds a weighted graph using adjacency lists
+- Computes shortest paths using Dijkstra's Algorithm and A* Search
+- Benchmarks execution time and number of nodes explored
+- Exports the computed route as JSON
+- Visualizes the shortest path on an interactive map using Leaflet
+
+---
+
+## Project Structure
+
+```text
+roadnetworks/
+│
+├── data/
+│   └── city.osm
+│
+├── images/
+│   └── demo.png
+│
+├── output/
+│   └── path_output.json
+│
+├── src/
+│   ├── Graph.h
+│   ├── Parser.h
+│   ├── Algorithms.h
+│   ├── Benchmark.h
+│   └── main.cpp
+│
+├── map.html
+└── README.md
 ```
-OSM XML ➔ Parser ➔ Adjacency List Graph
-        ➔ Dijkstra / A* / BFS
-        ➔ JSON export ➔ Leaflet map
+
+---
+
+## How It Works
+
+1. Parse the OpenStreetMap (.osm) file.
+2. Build a weighted graph where intersections are nodes and roads are weighted edges.
+3. Convert the input GPS coordinates to the nearest graph nodes.
+4. Run Dijkstra's Algorithm and A* Search.
+5. Compare runtime and nodes explored.
+6. Export the computed path as a JSON file.
+7. Display the route on an interactive map.
+
+---
+
+## Technologies Used
+
+- C++
+- STL
+- OpenStreetMap (OSM)
+- Leaflet.js
+
+---
+
+## Building and Running
+
+Compile the project from the project root.
+
+```bash
+g++ -std=c++17 src/main.cpp -Isrc -o road
 ```
 
-## What I learned
-- **Dijkstra and A* are nearly identical in code**: The difference is just one line — the heuristic. But that one line cuts nodes visited by up to 90% because the algorithm now searches toward the destination instead of in all directions.
-- **Haversine is real GPS distance — not Euclidean**: Using Euclidean on lat/lon gives wrong distances near the poles and doesn't account for Earth's curvature. Haversine uses spherical trigonometry to compute true distances.
+Run the application.
 
-## How to run
-1. Compile the code:
-   ```bash
-   g++ -O3 -std=c++17 src/main.cpp -o pathfinder
-   ```
-2. Run the executable:
-   ```bash
-   ./pathfinder
-   ```
-3. Enter coordinates when prompted:
-   - Source Lat: `18.9218`
-   - Source Lon: `72.8347`
-   - Dest Lat: `18.9400`
-   - Dest Lon: `72.8350`
-4. Start a local server (to avoid browser CORS blocks on opening local JSON files):
-   ```bash
-   python -m http.server
-   ```
-   Then open `http://localhost:8000/map.html` in your web browser.
+```bash
+./road
+```
 
-## What's next
-- **KD-tree** for $O(\log n)$ nearest node lookup instead of $O(n)$ linear scan.
-- **Bidirectional Dijkstra** — run from both ends, meet in the middle, roughly 2x faster.
-- **Contraction hierarchies** — what Google Maps actually uses on continental-scale graphs to preprocess shortcut edges and speed up queries to microseconds.
+---
+
+## Viewing the Route
+
+Start a local web server.
+
+```bash
+python3 -m http.server 8000
+```
+
+Open your browser and visit:
+
+```
+http://localhost:8000/map.html
+```
+
+---
+
+## Sample Output
+
+```text
+Road Network Pathfinder
+
+Nodes : 92745
+Edges : 23271
+
+Running algorithms...
+
+Dijkstra: 2.27 km | 4041 nodes | 44175 us
+A*:       2.27 km | 449 nodes | 24968 us
+
+A* speedup: 9.00x fewer nodes visited
+```
+
+---
+
+## Future Improvements
+
+- Faster nearest-node search using spatial indexing (KD-Tree / R-Tree)
+- Support for larger city maps
+- Turn-by-turn directions
+- Interactive GUI for entering source and destination coordinates
